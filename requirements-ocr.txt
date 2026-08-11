@@ -1,0 +1,4 @@
+# Optional OCR stack for Windows environments
+# Install only if you want local OCR support.
+paddleocr>=2.8
+paddlepaddle>=2.6

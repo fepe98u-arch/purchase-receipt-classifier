@@ -1,0 +1,13 @@
+{
+  "categories": [
+    {"code": "RAW_MATERIAL", "name": "원재료"},
+    {"code": "OUTSOURCING", "name": "외주가공비"},
+    {"code": "SUPPLIES", "name": "소모품비"},
+    {"code": "TRANSPORT", "name": "운반비"},
+    {"code": "FEES", "name": "지급수수료"},
+    {"code": "REPAIR", "name": "수선비"},
+    {"code": "FIXTURES", "name": "비품"},
+    {"code": "OTHER", "name": "기타"},
+    {"code": "MANUAL_REVIEW", "name": "수동 검토 필요"}
+  ]
+}

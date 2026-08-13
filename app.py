@@ -118,7 +118,7 @@ def main() -> None:
                         mock_text = ""
                     if not mock_text.strip():
                         st.warning(f"{file_name}: OCR 실패 또는 지원 불가. 수동 입력이 필요합니다.")
-                    extraction, classification = service.analyze(file_name, file_bytes, MockOCRProvider({file_name: mock_text}, default_text=mock_text), history=[], questions={})
+                    extraction, classification = service.analyze(file_name, file_bytes, MockOCRProvider({file_name: mock_text}, default_text=mock_text), questions={}, connection=connection)
                     document_id = str(uuid.uuid4())
                     extraction.file_name = file_name
                     extraction.ocr_text = mock_text

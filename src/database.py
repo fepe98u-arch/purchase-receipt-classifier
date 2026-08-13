@@ -238,3 +238,17 @@ def get_dashboard_stats(connection: sqlite3.Connection) -> dict[str, Any]:
 def fetch_reviews(connection: sqlite3.Connection) -> list[dict[str, Any]]:
     rows = connection.execute("SELECT * FROM user_reviews ORDER BY created_at DESC").fetchall()
     return [dict(row) for row in rows]
+
+
+def get_active_vendor_rules(connection: sqlite3.Connection) -> list[dict[str, Any]]:
+    rows = connection.execute(
+        "SELECT vendor_name, default_category FROM vendors WHERE default_category IS NOT NULL AND default_category != ''"
+    ).fetchall()
+    return [{"vendor": row["vendor_name"], "category": row["default_category"]} for row in rows]
+
+
+def get_active_vendor_item_rules(connection: sqlite3.Connection) -> list[dict[str, Any]]:
+    rows = connection.execute(
+        "SELECT vendor_name, item_name, category FROM classification_rules WHERE rule_scope = 'vendor_item' AND is_active = 1"
+    ).fetchall()
+    return [{"vendor": row["vendor_name"], "item": row["item_name"], "category": row["category"]} for row in rows]

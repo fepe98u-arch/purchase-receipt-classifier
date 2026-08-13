@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import asdict
 from pathlib import Path
 import uuid
 
@@ -122,8 +123,8 @@ def main() -> None:
                     document_id = str(uuid.uuid4())
                     extraction.file_name = file_name
                     extraction.ocr_text = mock_text
-                    save_document(connection, document_id, extraction.__dict__, status="processed")
-                    save_classification_result(connection, document_id, classification.__dict__)
+                    save_document(connection, document_id, asdict(extraction), status="processed")
+                    save_classification_result(connection, document_id, asdict(classification))
                     st.success(f"{file_name}: {classification.recommended_category} / 신뢰도 {classification.confidence}")
 
     elif page == "추출 결과 검토":

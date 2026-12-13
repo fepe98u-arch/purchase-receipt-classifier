@@ -56,18 +56,16 @@ def show_category(name: str) -> str:
     return "확인 필요" if name in ("", NEEDS_CHECK, None) else name
 
 
-def show_certainty(score, category: str = "") -> str:
-    if category in ("", NEEDS_CHECK):
-        return "헷갈려요"
+def show_answer(category: str, score, fixed: bool = False) -> str:
+    """분류 칸에 보여줄 글자. 프로그램이 자신 없게 고른 것엔 '(확인 권장)'을 붙임."""
+    label = show_category(category)
+    if fixed or label == "확인 필요":
+        return label
     try:
-        score = int(score)
+        unsure = int(score) < 85
     except (TypeError, ValueError):
-        return "-"
-    if score >= 85:
-        return "확실해요"
-    if score >= 60:
-        return "아마 맞아요"
-    return "잘 모르겠어요"
+        unsure = False
+    return f"{label} (확인 권장)" if unsure else label
 
 
 @st.cache_resource
@@ -156,8 +154,7 @@ def documents_table(documents: list[dict]) -> pd.DataFrame:
                 "파일 이름": doc.get("file_name", ""),
                 "거래처": doc.get("supplier_name", "") or "-",
                 "서류 날짜": doc.get("issue_date", "") or "-",
-                "분류": show_category(doc["final_category"]),
-                "프로그램 판단": show_certainty(doc.get("confidence"), doc.get("recommended_category", "")),
+                "분류": show_answer(doc["final_category"], doc.get("confidence"), fixed=bool(doc["fixed_category"])),
                 "이렇게 판단한 이유": easy_reasons(doc.get("reasons", [])),
             }
         )
@@ -174,7 +171,6 @@ def excel_rows(documents: list[dict]) -> list[dict]:
             "거래처 사업자번호": doc.get("supplier_business_number", ""),
             "서류 날짜": doc.get("issue_date", ""),
             "프로그램 추천 분류": show_category(doc.get("recommended_category", "")),
-            "프로그램 판단": show_certainty(doc.get("confidence"), doc.get("recommended_category", "")),
             "판단 이유": easy_reasons(doc.get("reasons", [])),
             "담당자가 정한 분류": doc.get("fixed_category", ""),
             "최종 분류": show_category(doc["final_category"]),
@@ -328,8 +324,7 @@ def page_upload() -> None:
                 {
                     "파일 이름": name,
                     "거래처": extraction.supplier_name or "-",
-                    "분류": show_category(classification.recommended_category),
-                    "프로그램 판단": show_certainty(classification.confidence, classification.recommended_category),
+                    "분류": show_answer(classification.recommended_category, classification.confidence),
                 }
             )
     connection.close()
@@ -435,6 +430,8 @@ def page_help() -> None:
         "서류 글씨가 흐리거나, 원재료인지 외주가공비인지 프로그램이 판단하기 어려울 때 생겨요. "
         "틀리게 자동 결정하는 것보다 사람에게 물어보는 게 안전하기 때문이에요."
     )
+    st.subheader("'(확인 권장)'은 뭔가요?")
+    st.write("프로그램이 답을 고르긴 했지만 자신이 조금 부족할 때 붙어요. 원본을 한 번 보고 맞으면 그대로 두면 돼요.")
     st.subheader("주의")
     st.write(NOTICE)
     with st.expander("관리자용: 분류 기준 원본 보기"):

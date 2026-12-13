@@ -104,6 +104,10 @@ def init_db(db_path: str | Path = DB_PATH) -> None:
         );
         """
     )
+    # 예전 DB에 '올린 묶음' 칸이 없으면 추가 (기존 자료는 그대로 유지)
+    columns = {row[1] for row in cursor.execute("PRAGMA table_info(documents)").fetchall()}
+    if "upload_batch" not in columns:
+        cursor.execute("ALTER TABLE documents ADD COLUMN upload_batch TEXT")
     connection.commit()
     connection.close()
 
@@ -112,15 +116,15 @@ def now() -> str:
     return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
 
-def save_document(connection: sqlite3.Connection, document_id: str, extraction: dict[str, Any], status: str = "processed") -> None:
+def save_document(connection: sqlite3.Connection, document_id: str, extraction: dict[str, Any], status: str = "processed", upload_batch: str = "") -> None:
     current = now()
     connection.execute(
         """
         INSERT OR REPLACE INTO documents (
             id, file_name, document_type, supplier_name, supplier_business_number,
             recipient_name, recipient_business_number, issue_date, approval_number,
-            ocr_text, status, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, COALESCE((SELECT created_at FROM documents WHERE id = ?), ?), ?)
+            ocr_text, status, upload_batch, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, COALESCE((SELECT created_at FROM documents WHERE id = ?), ?), ?)
         """,
         (
             document_id,
@@ -134,6 +138,7 @@ def save_document(connection: sqlite3.Connection, document_id: str, extraction: 
             extraction.get("approval_number", ""),
             extraction.get("ocr_text", ""),
             status,
+            upload_batch or current,
             document_id,
             current,
             current,
@@ -209,6 +214,45 @@ def upsert_vendor_item_rule(connection: sqlite3.Connection, vendor_name: str, it
 def list_documents(connection: sqlite3.Connection) -> list[dict[str, Any]]:
     rows = connection.execute("SELECT * FROM documents ORDER BY created_at DESC").fetchall()
     return [dict(row) for row in rows]
+
+
+# 한 번에 올린 서류 묶음 = 올린 시각. 예전 자료는 올린 시각(분 단위)으로 묶음
+BATCH_SQL = "COALESCE(NULLIF(d.upload_batch, ''), substr(d.created_at, 1, 16))"
+
+
+def list_upload_batches(connection: sqlite3.Connection) -> list[dict[str, Any]]:
+    """올린 묶음 목록 (최근 것이 먼저). 각 묶음의 서류 수 포함."""
+    rows = connection.execute(
+        f"SELECT {BATCH_SQL} AS batch, COUNT(*) AS count FROM documents d GROUP BY batch ORDER BY batch DESC"
+    ).fetchall()
+    return [{"batch": row["batch"], "count": row["count"]} for row in rows if row["batch"]]
+
+
+def list_documents_with_classification(connection: sqlite3.Connection, upload_batch: str | None = None) -> list[dict[str, Any]]:
+    query = f"""
+        SELECT d.*, {BATCH_SQL} AS batch_resolved, c.result_json
+        FROM documents d
+        LEFT JOIN classification_results c ON c.document_id = d.id
+    """
+    params: list[Any] = []
+    if upload_batch:
+        query += f" WHERE {BATCH_SQL} = ?"
+        params.append(upload_batch)
+    query += " ORDER BY d.created_at DESC"
+    rows = connection.execute(query, params).fetchall()
+    documents = []
+    for row in rows:
+        doc = dict(row)
+        doc["upload_batch"] = doc.pop("batch_resolved", "")
+        result_json = doc.pop("result_json", None)
+        result = json.loads(result_json) if result_json else {}
+        recommended_category = result.get("recommended_category", "")
+        doc["recommended_category"] = recommended_category
+        doc["confidence"] = result.get("confidence", "")
+        doc["reasons"] = result.get("reasons", [])
+        doc["needs_manual_review"] = recommended_category == "수동 검토 필요"
+        documents.append(doc)
+    return documents
 
 
 def get_history(connection: sqlite3.Connection, supplier_name: str, item_name: str | None = None) -> list[dict[str, Any]]:

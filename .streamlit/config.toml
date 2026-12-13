@@ -1,0 +1,35 @@
+# 화면 색깔과 글꼴 설정
+# 종이 장부 느낌: 따뜻한 미색 바탕 + 짙은 남색 + 차분한 글꼴
+
+[theme]
+base = "light"
+primaryColor = "#1F3A5F"
+backgroundColor = "#FAF8F3"
+secondaryBackgroundColor = "#F1ECE2"
+textColor = "#2A2A2A"
+borderColor = "#DCD4C4"
+showWidgetBorder = true
+dataframeBorderColor = "#DCD4C4"
+dataframeHeaderBackgroundColor = "#F1ECE2"
+baseRadius = "small"
+buttonRadius = "small"
+baseFontSize = 16
+
+font = "'Noto Sans KR':https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap"
+headingFont = "'Gowun Batang':https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap"
+headingFontWeights = [700, 700, 700]
+
+greenColor = "#3D6B4A"
+orangeColor = "#B5651D"
+redColor = "#A23B2C"
+blueColor = "#1F3A5F"
+grayColor = "#7A7468"
+
+[theme.sidebar]
+backgroundColor = "#F1ECE2"
+
+[client]
+toolbarMode = "minimal"
+
+[browser]
+gatherUsageStats = false

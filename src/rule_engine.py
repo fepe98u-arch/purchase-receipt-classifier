@@ -56,11 +56,13 @@ def _pattern_hits(text: str, patterns: list[str]) -> tuple[int, list[str]]:
 def classify(extraction: ExtractionResult, rules: RuleSet, history: list[dict[str, Any]] | None = None, questions: dict[str, str] | None = None) -> ClassificationResult:
     history = history or []
     questions = questions or {}
-    text = "\n".join([
-        extraction.supplier_name,
-        extraction.ocr_text,
-        " ".join(item.item_name for item in extraction.items),
-    ])
+    # 품목을 읽었으면 품목·비고·거래처명만 보고 판단한다.
+    # (서류 전체를 보면 업종 칸 '금속가공', 우리 회사 정보 같은 글자에 휘둘림)
+    item_text = " ".join(item.item_name for item in extraction.items)
+    if extraction.items:
+        text = "\n".join([extraction.supplier_name, item_text, extraction.remarks])
+    else:
+        text = "\n".join([extraction.supplier_name, extraction.ocr_text])
 
     raw_score, raw_reasons = _keyword_hits(text, rules.raw_material.get("keywords", []))
     outsourcing_score, outsourcing_reasons = _keyword_hits(text, rules.outsourcing.get("keywords", []))

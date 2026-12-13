@@ -48,7 +48,9 @@ def _cell_xml(cell_ref: str, value: Any) -> str:
     return f'<c r="{cell_ref}" t="inlineStr"><is><t>{escape(str(value))}</t></is></c>'
 
 
-def export_to_xlsx(rows: list[dict[str, Any]]) -> bytes:
+def export_to_xlsx(rows: list[dict[str, Any]], headers: list[str] | None = None) -> bytes:
+    # 칸 이름은 넘겨받은 자료의 칸 이름을 그대로 씀 (없으면 기본 칸 목록)
+    headers = headers or (list(rows[0].keys()) if rows else HEADERS)
     output = BytesIO()
     with ZipFile(output, "w", ZIP_DEFLATED) as archive:
         archive.writestr(
@@ -105,12 +107,12 @@ def export_to_xlsx(rows: list[dict[str, Any]]) -> bytes:
         )
 
         row_xml = []
-        all_rows = [dict(zip(HEADERS, HEADERS))] + rows
+        all_rows = [dict(zip(headers, headers))] + rows
         for row_index, row in enumerate(all_rows, start=1):
             cells = []
-            for column_index, header in enumerate(HEADERS):
+            for column_index, header in enumerate(headers):
                 cell_ref = f"{_column_name(column_index)}{row_index}"
-                cells.append(_cell_xml(cell_ref, row.get(header, header)))
+                cells.append(_cell_xml(cell_ref, row.get(header, "")))
             row_xml.append(f"<row r=\"{row_index}\">{''.join(cells)}</row>")
 
         sheet_xml = f"""

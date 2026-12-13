@@ -37,3 +37,12 @@ def test_export_to_xlsx_contains_headers_and_rows() -> None:
         sheet_xml = archive.read("xl/worksheets/sheet1.xml").decode("utf-8")
         assert "가상메탈 주식회사" in sheet_xml
         assert "추천 계정과목" in sheet_xml
+
+
+def test_export_uses_the_rows_own_column_names() -> None:
+    data = [{"파일 이름": "a.pdf", "거래처": "동아스틸", "최종 분류": "원재료"}]
+    with ZipFile(__import__("io").BytesIO(export_to_xlsx(data))) as archive:
+        sheet_xml = archive.read("xl/worksheets/sheet1.xml").decode("utf-8")
+    assert "파일 이름" in sheet_xml and "동아스틸" in sheet_xml and "원재료" in sheet_xml
+    assert "추천 계정과목" not in sheet_xml  # 예전 기본 칸 이름이 섞이면 안 됨
+    assert sheet_xml.count("거래처") == 1  # 칸 이름이 값 자리에 반복되면 안 됨
